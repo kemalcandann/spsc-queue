@@ -101,6 +101,7 @@ LatencyStats run_latency_once() {
     std::thread consumer([&] {
 
         pin_to_core_or_abort(benchmark::ConsumerCpu);
+        set_current_thread_name("lat-consumer");
 
         std::uint64_t token = 0;
 
@@ -142,6 +143,10 @@ LatencyStats run_latency_once() {
     // --------------------------------------------------------
 
     pin_to_core_or_abort(benchmark::ProducerCpu);
+
+    // The main thread is the latency producer. Name it for tracing and
+    // restore the process name after the run.
+    set_current_thread_name("lat-producer");
 
     // ---------------------------
     // Warm-up phase
@@ -197,6 +202,8 @@ LatencyStats run_latency_once() {
     }
 
     consumer.join();
+
+    set_current_thread_name("spsc_benchmark");
 
     // One migration is enough to invalidate our strict latency
     // measurement assumptions.

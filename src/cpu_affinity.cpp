@@ -49,3 +49,16 @@ void pin_to_core_or_abort(int cpu)
         std::abort();
     }
 }
+void set_current_thread_name(const char* name) noexcept
+{
+    const int rc = pthread_setname_np(pthread_self(), name);
+
+    if (rc != 0) {
+        std::fprintf(
+            stderr,
+            "warning: pthread_setname_np(\"%s\") failed: rc=%d\n",
+            name,
+            rc
+        );
+    }
+}
