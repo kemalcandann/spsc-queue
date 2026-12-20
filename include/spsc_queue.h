@@ -63,9 +63,16 @@ private:
     //
     // Keeping producer-owned and consumer-owned state on
     // separate cache lines reduces false sharing.
+    //
+    // The cached copies (head_cached_, tail_cached_) are private to
+    // one side and get their own cache lines. If a private cache sat
+    // on the same line as the shared index, every read of that index
+    // by the other core would take the line away from its owner
+    // (perf c2c showed HITM loads on tail_cached_ / head_cached_).
     alignas(CacheLineSize)
     std::atomic<std::size_t> tail_{0};
 
+    alignas(CacheLineSize)
     std::size_t head_cached_{0};
 
     // --------------------------------------------------------
@@ -74,6 +81,7 @@ private:
     alignas(CacheLineSize)
     std::atomic<std::size_t> head_{0};
 
+    alignas(CacheLineSize)
     std::size_t tail_cached_{0};
 
     static T* object_ptr(Node& node) noexcept {
