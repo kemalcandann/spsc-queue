@@ -1,3 +1,8 @@
+// These tests call the code under test inside assert(...). In a Release
+// build CMAKE_CXX_FLAGS_RELEASE adds -DNDEBUG, which would compile every
+// assert, and therefore every push/pop, away. Force asserts on here.
+#undef NDEBUG
+
 #include "spsc_queue.h"
 
 #include <cassert>
