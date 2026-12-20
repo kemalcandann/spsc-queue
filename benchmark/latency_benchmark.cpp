@@ -166,7 +166,6 @@ LatencyStats run_latency_once() {
     // Measurement phase
     // ---------------------------
 
-    std::uint64_t dummy = 0;
     for (size_t i = 0; i < benchmark::LatencyMeasuredSamples; ++i) {
         const TscReading start = rdtscp_ordered();
 

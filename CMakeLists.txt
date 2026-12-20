@@ -37,17 +37,17 @@ endif()
 
 add_library(project_warnings INTERFACE)
 
-# target_compile_options(
-#     project_warnings
-#     INTERFACE
-#         -Wall
-#         -Wextra
-#         -Wpedantic
-#         -Wconversion
-#         -Wshadow
-#         -Wundef
-#         -Wdouble-promotion
-# )
+target_compile_options(
+    project_warnings
+    INTERFACE
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wconversion
+        -Wshadow
+        -Wundef
+        -Wdouble-promotion
+)
 
 # ------------------------------------------------------------
 # Platform checks
@@ -147,9 +147,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             $<$<CONFIG:Release>:-O3>
             $<$<CONFIG:Release>:-march=native>
             $<$<CONFIG:Release>:-DNDEBUG>
+            # Debug info only: -g does not change generated code, but lets
+            # perf annotate / perf report map samples to source lines.
+            $<$<CONFIG:Release>:-g>
     )
 endif()
-
 
 # ------------------------------------------------------------
 # Optional tests
