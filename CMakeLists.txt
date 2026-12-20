@@ -154,6 +154,46 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 # ------------------------------------------------------------
+# Profiling workload: throughput hot path, fixed 30 s duration
+# ------------------------------------------------------------
+
+add_executable(
+    spsc_profile
+    benchmark/throughput_profile.cpp
+)
+
+target_include_directories(
+    spsc_profile
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/benchmark
+)
+
+target_link_libraries(
+    spsc_profile
+    PRIVATE
+        spsc_queue
+        spsc_platform
+        project_warnings
+        Threads::Threads
+)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(
+        spsc_profile
+        PRIVATE
+            $<$<CONFIG:Release>:-O3>
+            $<$<CONFIG:Release>:-march=native>
+            $<$<CONFIG:Release>:-DNDEBUG>
+            $<$<CONFIG:Release>:-g>
+            $<$<CONFIG:RelWithDebInfo>:-O3>
+            $<$<CONFIG:RelWithDebInfo>:-march=native>
+            $<$<CONFIG:RelWithDebInfo>:-g>
+            $<$<CONFIG:RelWithDebInfo>:-fno-omit-frame-pointer>
+    )
+endif()
+
+# ------------------------------------------------------------
 # Optional tests
 # ------------------------------------------------------------
 
