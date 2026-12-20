@@ -37,17 +37,17 @@ endif()
 
 add_library(project_warnings INTERFACE)
 
-# target_compile_options(
-#     project_warnings
-#     INTERFACE
-#         -Wall
-#         -Wextra
-#         -Wpedantic
-#         -Wconversion
-#         -Wshadow
-#         -Wundef
-#         -Wdouble-promotion
-# )
+target_compile_options(
+    project_warnings
+    INTERFACE
+        -Wall
+        -Wextra
+        -Wpedantic
+        -Wconversion
+        -Wshadow
+        -Wundef
+        -Wdouble-promotion
+)
 
 # ------------------------------------------------------------
 # Platform checks
@@ -147,9 +147,51 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
             $<$<CONFIG:Release>:-O3>
             $<$<CONFIG:Release>:-march=native>
             $<$<CONFIG:Release>:-DNDEBUG>
+            # Debug info only: -g does not change generated code, but lets
+            # perf annotate / perf report map samples to source lines.
+            $<$<CONFIG:Release>:-g>
     )
 endif()
 
+# ------------------------------------------------------------
+# Profiling workload: throughput hot path, fixed 30 s duration
+# ------------------------------------------------------------
+
+add_executable(
+    spsc_profile
+    benchmark/throughput_profile.cpp
+)
+
+target_include_directories(
+    spsc_profile
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/benchmark
+)
+
+target_link_libraries(
+    spsc_profile
+    PRIVATE
+        spsc_queue
+        spsc_platform
+        project_warnings
+        Threads::Threads
+)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(
+        spsc_profile
+        PRIVATE
+            $<$<CONFIG:Release>:-O3>
+            $<$<CONFIG:Release>:-march=native>
+            $<$<CONFIG:Release>:-DNDEBUG>
+            $<$<CONFIG:Release>:-g>
+            $<$<CONFIG:RelWithDebInfo>:-O3>
+            $<$<CONFIG:RelWithDebInfo>:-march=native>
+            $<$<CONFIG:RelWithDebInfo>:-g>
+            $<$<CONFIG:RelWithDebInfo>:-fno-omit-frame-pointer>
+    )
+endif()
 
 # ------------------------------------------------------------
 # Optional tests

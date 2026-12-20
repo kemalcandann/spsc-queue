@@ -12,7 +12,7 @@ namespace benchmark {
 
     // Latency
     inline constexpr std::size_t LatencyQueueCapacity = 2;
-    inline constexpr std::uint64_t LatencyWarmupSamples = 1'000'000;
+    inline constexpr std::uint64_t LatencyWarmupSamples = 10'000'000;
     inline constexpr std::uint64_t LatencyMeasuredSamples = 2'000'000;
 
     // Throughput

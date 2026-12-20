@@ -32,6 +32,7 @@ ThroughputResult run_throughput_once() {
     std::thread consumer([&] {
 
         pin_to_core_or_abort(benchmark::ConsumerCpu);
+        set_current_thread_name("thr-consumer");
 
         std::uint64_t value = 0;
 
@@ -77,6 +78,7 @@ ThroughputResult run_throughput_once() {
     std::thread producer([&] {
 
         pin_to_core_or_abort(benchmark::ProducerCpu);
+        set_current_thread_name("thr-producer");
 
         // ---------------------------
         // Warm-up

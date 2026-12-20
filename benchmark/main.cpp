@@ -4,6 +4,8 @@
 #include "tsc.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <string>
 #include <cstdint>
 #include <iomanip>
 #include <iostream>
@@ -16,6 +18,19 @@ namespace {
         std::sort(values.begin(), values.end());
 
         return values[values.size() / 2];
+    }
+
+    // The mean is a double: keep its fraction instead of truncating it to
+    // whole ticks, since the TSC itself only advances in 38-tick steps.
+    std::string format_mean(double ticks, const TscCalibration& calibration)
+    {
+        char buffer[64];
+
+        std::snprintf(buffer, sizeof(buffer),
+                      "%.1f TSC ticks (%.3f ns)",
+                      ticks, ticks * calibration.ns_per_tick);
+
+        return buffer;
     }
 
     std::uint64_t median_u64(std::vector<std::uint64_t> values)
@@ -93,10 +108,8 @@ int main() {
 
         std::cout
             << "  Mean    : "
-            << std::fixed
-            << std::setprecision(1)
-            << format_latency(stats.mean, tsc_calibration)
-            << " TSC ticks\n";
+            << format_mean(stats.mean, tsc_calibration)
+            << '\n';
 
         std::cout
             << "  P50     : "
@@ -170,8 +183,8 @@ int main() {
 
     std::cout
         << "  Mean    : "
-        << format_latency(median(means), tsc_calibration)
-        << " TSC ticks\n";
+        << format_mean(median(means), tsc_calibration)
+        << '\n';
 
     std::cout
         << "  P50     : "

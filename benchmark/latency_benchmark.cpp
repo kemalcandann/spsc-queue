@@ -98,9 +98,19 @@ LatencyStats run_latency_once() {
     // Consumer
     // --------------------------------------------------------
 
-    std::thread consumer([&] {
+    // The consumer gets raw queue pointers by value, not the unique_ptrs
+    // by reference. With [&] it re-loaded q_tx/q_rx from this thread's
+    // stack on every spin, and that stack line also holds the samples
+    // vector's end pointer, which this thread writes on every iteration:
+    // false sharing inside the harness (perf c2c: unique_ptr.h vs
+    // vector.tcc on one stack line).
+    Queue* const tx = q_tx.get();
+    Queue* const rx = q_rx.get();
+
+    std::thread consumer([tx, rx, &phase_barrier] {
 
         pin_to_core_or_abort(benchmark::ConsumerCpu);
+        set_current_thread_name("lat-consumer");
 
         std::uint64_t token = 0;
 
@@ -109,11 +119,11 @@ LatencyStats run_latency_once() {
         // ---------------------------
 
         for (size_t i = 0; i < benchmark::LatencyWarmupSamples; ++i) {
-            while (!q_tx->try_pop(token)) {
+            while (!tx->try_pop(token)) {
                 _mm_pause();
             }
 
-            while (!q_rx->try_push(token)) {
+            while (!rx->try_push(token)) {
                 _mm_pause();
             }
         }
@@ -126,11 +136,11 @@ LatencyStats run_latency_once() {
         // ---------------------------
 
         for (size_t i = 0; i < benchmark::LatencyMeasuredSamples; ++i) {
-            while (!q_tx->try_pop(token)) {
+            while (!tx->try_pop(token)) {
                 _mm_pause();
             }
 
-            while (!q_rx->try_push(token)) {
+            while (!rx->try_push(token)) {
                 _mm_pause();
             }
         }
@@ -142,6 +152,10 @@ LatencyStats run_latency_once() {
     // --------------------------------------------------------
 
     pin_to_core_or_abort(benchmark::ProducerCpu);
+
+    // The main thread is the latency producer. Name it for tracing and
+    // restore the process name after the run.
+    set_current_thread_name("lat-producer");
 
     // ---------------------------
     // Warm-up phase
@@ -166,7 +180,6 @@ LatencyStats run_latency_once() {
     // Measurement phase
     // ---------------------------
 
-    std::uint64_t dummy = 0;
     for (size_t i = 0; i < benchmark::LatencyMeasuredSamples; ++i) {
         const TscReading start = rdtscp_ordered();
 
@@ -198,6 +211,8 @@ LatencyStats run_latency_once() {
     }
 
     consumer.join();
+
+    set_current_thread_name("spsc_benchmark");
 
     // One migration is enough to invalidate our strict latency
     // measurement assumptions.
