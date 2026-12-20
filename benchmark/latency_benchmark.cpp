@@ -98,7 +98,16 @@ LatencyStats run_latency_once() {
     // Consumer
     // --------------------------------------------------------
 
-    std::thread consumer([&] {
+    // The consumer gets raw queue pointers by value, not the unique_ptrs
+    // by reference. With [&] it re-loaded q_tx/q_rx from this thread's
+    // stack on every spin, and that stack line also holds the samples
+    // vector's end pointer, which this thread writes on every iteration:
+    // false sharing inside the harness (perf c2c: unique_ptr.h vs
+    // vector.tcc on one stack line).
+    Queue* const tx = q_tx.get();
+    Queue* const rx = q_rx.get();
+
+    std::thread consumer([tx, rx, &phase_barrier] {
 
         pin_to_core_or_abort(benchmark::ConsumerCpu);
         set_current_thread_name("lat-consumer");
@@ -110,11 +119,11 @@ LatencyStats run_latency_once() {
         // ---------------------------
 
         for (size_t i = 0; i < benchmark::LatencyWarmupSamples; ++i) {
-            while (!q_tx->try_pop(token)) {
+            while (!tx->try_pop(token)) {
                 _mm_pause();
             }
 
-            while (!q_rx->try_push(token)) {
+            while (!rx->try_push(token)) {
                 _mm_pause();
             }
         }
@@ -127,11 +136,11 @@ LatencyStats run_latency_once() {
         // ---------------------------
 
         for (size_t i = 0; i < benchmark::LatencyMeasuredSamples; ++i) {
-            while (!q_tx->try_pop(token)) {
+            while (!tx->try_pop(token)) {
                 _mm_pause();
             }
 
-            while (!q_rx->try_push(token)) {
+            while (!rx->try_push(token)) {
                 _mm_pause();
             }
         }
